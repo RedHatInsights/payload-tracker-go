@@ -210,17 +210,12 @@ paths:
               schema:
                 type: object
                 required:
-                  - data
+                  - url
                 properties:
-                  data:
-                    type: object
-                    required:
-                      - url
-                    properties:
-                      url:
-                        type: string
-                        description: URL to download the payload
-                        format: uri
+                  url:
+                    type: string
+                    description: URL to download the payload
+                    format: uri
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -257,17 +252,12 @@ paths:
               schema:
                 type: object
                 required:
-                  - data
+                  - url
                 properties:
-                  data:
-                    type: object
-                    required:
-                      - url
-                    properties:
-                      url:
-                        type: string
-                        description: URL to the payload's Kibana dashboard
-                        format: uri
+                  url:
+                    type: string
+                    description: URL to the payload's Kibana dashboard
+                    format: uri
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':

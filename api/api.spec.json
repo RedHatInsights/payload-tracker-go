@@ -295,18 +295,12 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["data"],
+                  "required": ["url"],
                   "properties": {
-                    "data": {
-                      "type": "object",
-                      "required": ["url"],
-                      "properties": {
-                        "url": {
-                          "type": "string",
-                          "description": "URL to download the payload",
-                          "format": "uri"
-                        }
-                      }
+                    "url": {
+                      "type": "string",
+                      "description": "URL to download the payload",
+                      "format": "uri"
                     }
                   }
                 }
@@ -363,18 +357,12 @@
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "required": ["data"],
+                  "required": ["url"],
                   "properties": {
-                    "data": {
-                      "type": "object",
-                      "required": ["url"],
-                      "properties": {
-                        "url": {
-                          "type": "string",
-                          "description": "URL to the payload's Kibana dashboard",
-                          "format": "uri"
-                        }
-                      }
+                    "url": {
+                      "type": "string",
+                      "description": "URL to the payload's Kibana dashboard",
+                      "format": "uri"
                     }
                   }
                 }
