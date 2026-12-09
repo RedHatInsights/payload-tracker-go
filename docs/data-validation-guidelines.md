@@ -2,7 +2,7 @@
 
 ## Request ID Validation
 
-- Validate `request_id` length in the Kafka consumer using `validateRequestID()` in `internal/kafka/handler.go`. The configurable length is set via `validate.request.id.length` (default: 32, matching a UUID without dashes). When the configured length is 0, length validation is skipped.
+- Validate `request_id` in the Kafka consumer using `validateRequestID()` in `internal/kafka/handler.go`. A request ID is accepted if its length matches `validate.request.id.length` (default: 32, the legacy 3scale format of a UUID without dashes) or if it is a canonical 36-character dashed UUID (the format the Envoy platform gateway generates for `x-request-id`/`x-rh-insights-request-id`). When the configured length is 0, validation is skipped. Request IDs are stored as received and are not normalized.
 - Validate `request_id` as a standard UUID (with dashes) using `isValidUUID()` in `internal/endpoints/utils.go` for the `archiveLink` and `kibanaLink` API endpoints. This function uses `github.com/google/uuid` `uuid.Parse()`.
 - The `/payloads/{request_id}` endpoint does not perform UUID format validation on the path parameter; it relies on database lookup and returns 404 when no match is found.
 - Increment `payload_tracker_consumer_invalid_request_IDs` via `IncInvalidConsumerRequestIDs()` when a consumer request ID fails validation. Increment `payload_tracker_api_invalid_request_IDs` via `IncInvalidAPIRequestIDs()` when an API request ID fails UUID validation.
