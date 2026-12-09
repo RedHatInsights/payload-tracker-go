@@ -25,7 +25,7 @@ import (
 var (
 	validSortBy         = []string{"created_at", "account", "org_id", "system_id", "inventory_id", "service", "source", "status_msg", "date", "request_id", "status"}
 	validAllSortBy      = []string{"account", "org_id", "inventory_id", "system_id", "created_at"}
-	validIDSortBy       = []string{"service", "source", "status_msg", "date", "created_at"}
+	validIDSortBy       = []string{"service", "source", "status", "status_msg", "date", "created_at"}
 	validStatusesSortBy = []string{"service", "source", "request_id", "status", "status_msg", "date", "created_at"}
 	validSortDir        = []string{"asc", "desc"}
 )
