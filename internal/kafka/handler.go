@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/confluentinc/confluent-kafka-go/v2/kafka"
+	"github.com/google/uuid"
 	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 
@@ -150,14 +151,32 @@ func (h *handler) onMessage(ctx context.Context, msg *kafka.Message, cfg *config
 	}
 }
 
+// canonicalUUIDLength is the length of a dashed UUID string, e.g.
+// "0e71e590-19e8-456e-8439-6cec9a1ae074". The platform gateway (Envoy)
+// generates request IDs in this format.
+const canonicalUUIDLength = 36
+
+// validateRequestID accepts request IDs that match the configured length
+// (legacy 32-char 3scale IDs by default) or canonical dashed UUIDs generated
+// by the gateway. A configured length of 0 disables validation.
 func validateRequestID(requestIDLength int, requestID string) bool {
-	if requestIDLength != 0 {
-		if len(requestID) != requestIDLength {
-			return false
-		}
+	if requestIDLength == 0 {
+		return true
 	}
 
-	return true
+	if len(requestID) == requestIDLength {
+		return true
+	}
+
+	return isCanonicalUUID(requestID)
+}
+
+func isCanonicalUUID(id string) bool {
+	if len(id) != canonicalUUIDLength {
+		return false
+	}
+	_, err := uuid.Parse(id)
+	return err == nil
 }
 
 func sanitizePayload(msg *message.PayloadStatusMessage) {
