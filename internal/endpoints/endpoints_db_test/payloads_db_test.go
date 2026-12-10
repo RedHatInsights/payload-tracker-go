@@ -131,4 +131,69 @@ var _ = Describe("Payloads with DB", func() {
 			Expect(respData.Data[0].Source).To(Equal(payloadStatusData.Source.Name))
 		})
 	})
+
+	Context("With sort_by=status on /payloads/{request_id}", func() {
+		for _, verbosity := range []string{"0", "1", "2"} {
+			verbosity := verbosity
+			It(fmt.Sprintf("orders statuses by name at verbosity %s", verbosity), func() {
+				handler = http.HandlerFunc(endpoints.RequestIdPayloads)
+
+				requestId := uuid.New().String()
+				suffix := uuid.New().String()
+
+				payloadData := models.Payloads{
+					Account:     "test",
+					RequestId:   requestId,
+					InventoryId: uuid.New().String(),
+					SystemId:    uuid.New().String(),
+				}
+				sourceData := models.Sources{Name: "test-source-" + suffix}
+				serviceData := models.Services{Name: "test-service-" + suffix}
+				// Created in reverse order, so an ordered result can't come from insertion order.
+				statusB := models.Statuses{Name: "b-status-" + suffix}
+				statusA := models.Statuses{Name: "a-status-" + suffix}
+
+				Expect(db().Create(&sourceData).Error).ToNot(HaveOccurred())
+				Expect(db().Create(&serviceData).Error).ToNot(HaveOccurred())
+				Expect(db().Create(&statusB).Error).ToNot(HaveOccurred())
+				Expect(db().Create(&statusA).Error).ToNot(HaveOccurred())
+				Expect(db().Create(&payloadData).Error).ToNot(HaveOccurred())
+
+				for _, status := range []models.Statuses{statusB, statusA} {
+					payloadStatusData := models.PayloadStatuses{
+						PayloadId: payloadData.Id,
+						Status:    status,
+						Source:    sourceData,
+						Service:   serviceData,
+						StatusMsg: "test-status-msg",
+						Date:      time.Now().UTC(),
+					}
+					Expect(db().Create(&payloadStatusData).Error).ToNot(HaveOccurred())
+				}
+
+				query["sort_by"] = "status"
+				query["sort_dir"] = "asc"
+				query["verbosity"] = verbosity
+				req, err := test.MakeTestRequest(fmt.Sprintf("/api/v1/payloads/%s", requestId), query)
+				Expect(err).To(BeNil())
+
+				rctx := chi.NewRouteContext()
+				rctx.URLParams.Add("request_id", requestId)
+				req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rctx))
+
+				handler.ServeHTTP(rr, req)
+
+				Expect(rr.Code).To(Equal(200))
+
+				respData := structs.PayloadRetrievebyID{}
+
+				readBody, _ := ioutil.ReadAll(rr.Body)
+				Expect(json.Unmarshal(readBody, &respData)).To(Succeed())
+
+				Expect(respData.Data).To(HaveLen(2))
+				Expect(respData.Data[0].Status).To(Equal(statusA.Name))
+				Expect(respData.Data[1].Status).To(Equal(statusB.Name))
+			})
+		}
+	})
 })

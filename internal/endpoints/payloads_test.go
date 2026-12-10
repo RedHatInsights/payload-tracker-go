@@ -311,6 +311,18 @@ var _ = Describe("RequestIdPayloads", func() {
 			})
 		})
 
+		Context("With sort_by=status", func() {
+			It("should return HTTP 200", func() {
+				query["sort_by"] = "status"
+				req, err := test.MakeTestRequest(fmt.Sprintf("/api/v1/payloads/%s", requestId), query)
+				Expect(err).To(BeNil())
+
+				reqIdPayloadData = reqIdStatuses
+				handler.ServeHTTP(rr, req)
+				Expect(rr.Code).To(Equal(200))
+			})
+		})
+
 		Context("With invalid sort_by parameter", func() {
 			It("should return HTTP 400", func() {
 				query["sort_by"] = "account"
