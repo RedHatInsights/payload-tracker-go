@@ -126,7 +126,10 @@ var RetrievePayloads = func(dbQuery *gorm.DB, page int, pageSize int, apiQuery s
 
 	orderString := fmt.Sprintf("%s %s", apiQuery.SortBy, apiQuery.SortDir)
 
-	//dbQuery.Model(&payloads).Count(&count)
+	// Count on a separate session so the Count call cannot mutate the
+	// statement used for Find, and run it before Order/paginate so it is the
+	// total number of rows matching the filters, not the page length.
+	dbQuery.Session(&gorm.Session{}).Model(&models.Payloads{}).Count(&count)
 	dbQuery.Order(orderString).Scopes(paginate(page, pageSize)).Find(&payloads)
 
 	return count, payloads
@@ -154,8 +157,7 @@ var RetrieveStatuses = func(dbQuery *gorm.DB, apiQuery structs.Query) (int64, []
 	page := apiQuery.Page
 	pageSize := apiQuery.PageSize
 
-	fields := fmt.Sprintf("%s,%s,%s", strings.Join(payloadFields, ","), strings.Join(payloadStatusesFields, ","), strings.Join(otherFields, ","))
-	dbQuery = dbQuery.Table("payload_statuses").Select(fields).Joins("JOIN payloads on payload_statuses.payload_id = payloads.id")
+	dbQuery = dbQuery.Table("payload_statuses").Joins("JOIN payloads on payload_statuses.payload_id = payloads.id")
 	dbQuery = dbQuery.Joins("JOIN services on payload_statuses.service_id = services.id").Joins("JOIN sources on payload_statuses.source_id = sources.id").Joins("JOIN statuses on payload_statuses.status_id = statuses.id")
 
 	// query chaining
@@ -175,8 +177,16 @@ var RetrieveStatuses = func(dbQuery *gorm.DB, apiQuery structs.Query) (int64, []
 	dbQuery = chainTimeConditions("payload_statuses.created_at", apiQuery, dbQuery)
 
 	orderString := fmt.Sprintf("%s %s", apiQuery.SortBy, apiQuery.SortDir)
-	//dbQuery.Model(&payloads).Count(&count)
-	dbQuery.Order(orderString).Scopes(paginate(page, pageSize)).Scan(&payloads)
+
+	// Count over the same table, joins, and filters but WITHOUT the aliased
+	// multi-column Select, which GORM's Count would turn into invalid SQL
+	// (count(col_a, col_b as alias, ...)). The count runs on a separate
+	// session before Order/paginate so it is the total number of matching
+	// rows, not the page length, and cannot mutate the data query below.
+	dbQuery.Session(&gorm.Session{}).Count(&count)
+
+	fields := fmt.Sprintf("%s,%s,%s", strings.Join(payloadFields, ","), strings.Join(payloadStatusesFields, ","), strings.Join(otherFields, ","))
+	dbQuery.Select(fields).Order(orderString).Scopes(paginate(page, pageSize)).Scan(&payloads)
 
 	return count, payloads
 }

@@ -71,6 +71,40 @@ var _ = Describe("Payloads with DB", func() {
 		})
 	})
 
+	Context("With more payloads than page_size", func() {
+		It("returns the total count and a single page of data", func() {
+			handler = http.HandlerFunc(endpoints.Payloads)
+
+			account := fmt.Sprintf("test-account-%s", uuid.New().String())
+			query["account"] = account
+			query["page_size"] = 2
+
+			for i := 0; i < 3; i++ {
+				payloadData := models.Payloads{
+					Account:     account,
+					RequestId:   uuid.New().String(),
+					InventoryId: uuid.New().String(),
+					SystemId:    uuid.New().String(),
+				}
+				Expect(db().Create(&payloadData).Error).ToNot(HaveOccurred())
+			}
+
+			req, err := test.MakeTestRequest("/api/v1/payloads", query)
+			Expect(err).To(BeNil())
+
+			handler.ServeHTTP(rr, req)
+			Expect(rr.Code).To(Equal(200))
+
+			payloadRespData := structs.PayloadsData{}
+
+			readBody, _ := ioutil.ReadAll(rr.Body)
+			Expect(json.Unmarshal(readBody, &payloadRespData)).To(Succeed())
+
+			Expect(payloadRespData.Count).To(Equal(int64(3)))
+			Expect(payloadRespData.Data).To(HaveLen(2))
+		})
+	})
+
 	Context("With payload statuses data in DB", func() {
 		It("retrieves request_id payload", func() {
 			handler = http.HandlerFunc(endpoints.RequestIdPayloads)
