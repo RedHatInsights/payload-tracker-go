@@ -61,6 +61,7 @@ Tests use Ginkgo v1 and Gomega. The `-p 1` flag serializes test packages to prev
 - **Missing partition**: The `payload_statuses` table is range-partitioned by date. Inserts fail if no partition exists for the target date. The vacuum CronJob creates tomorrow's partition daily -- do not rely on application code for partition creation.
 - **Sort field injection**: Sort fields from query parameters are interpolated into GORM `.Order()` clauses. Always validate against the allowlists in `internal/endpoints/utils.go` before querying. Adding a new sortable field without updating the allowlist silently passes invalid input to the database.
 - **Caching empty results**: The LRU cache in `queries_consumer.go` guards against caching zero-value structs. New cache lookups must include the same `if dbEntry != (ModelType{})` check before calling `cache.Add`.
+- **Re-enabling count queries**: The `count` field on `/payloads` and `/statuses` is intentionally `0` (deprecated in PR #715). The Count calls were disabled in PR #228 because they scan every `payload_statuses` partition. Do not re-enable them without a performance-safe alternative (e.g., approximate count or cached count).
 
 ## Docs Index
 

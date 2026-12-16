@@ -126,7 +126,9 @@ var RetrievePayloads = func(dbQuery *gorm.DB, page int, pageSize int, apiQuery s
 
 	orderString := fmt.Sprintf("%s %s", apiQuery.SortBy, apiQuery.SortDir)
 
-	//dbQuery.Model(&payloads).Count(&count)
+	// Count disabled (#228) and deprecated (#715): counting matching rows
+	// scans every payload_statuses partition, which is too expensive.
+	// Total count is intentionally left as 0.
 	dbQuery.Order(orderString).Scopes(paginate(page, pageSize)).Find(&payloads)
 
 	return count, payloads
@@ -175,7 +177,10 @@ var RetrieveStatuses = func(dbQuery *gorm.DB, apiQuery structs.Query) (int64, []
 	dbQuery = chainTimeConditions("payload_statuses.created_at", apiQuery, dbQuery)
 
 	orderString := fmt.Sprintf("%s %s", apiQuery.SortBy, apiQuery.SortDir)
-	//dbQuery.Model(&payloads).Count(&count)
+
+	// Count disabled (#228) and deprecated (#715): counting matching rows
+	// scans every payload_statuses partition, which is too expensive.
+	// Total count is intentionally left as 0.
 	dbQuery.Order(orderString).Scopes(paginate(page, pageSize)).Scan(&payloads)
 
 	return count, payloads
