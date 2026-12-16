@@ -107,7 +107,8 @@ paths:
                 properties:
                   count:
                     type: integer
-                    description: Total number of payloads with filters only
+                    deprecated: true
+                    description: Always 0. The total count is not computed because counting matching rows scans every payload_statuses partition (see PR #228). Use page/page_size and the length of data instead.
                   elapsed:
                     type: number
                     description: Total elapsed time in seconds of API request
@@ -411,7 +412,8 @@ paths:
                 properties:
                   count:
                     type: integer
-                    description: Total number of statuses with filters only
+                    deprecated: true
+                    description: Always 0. The total count is not computed because counting matching rows scans every payload_statuses partition (see PR #228). Use page/page_size and the length of data instead.
                   elapsed:
                     type: number
                     description: Total elapsed time in seconds of API request
